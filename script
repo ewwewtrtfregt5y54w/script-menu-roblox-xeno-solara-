@@ -1,0 +1,152 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+
+local flying = false
+local speed = 60
+local speedEnabled = false
+local normalWalkSpeed = 16
+local fastWalkSpeed = 100
+
+local bodyVelocity
+
+local function createBodyVelocity()
+	if bodyVelocity then bodyVelocity:Destroy() end
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+	bodyVelocity.Parent = humanoidRootPart
+end
+
+local function removeBodyVelocity()
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+end
+
+player.CharacterAdded:Connect(function(char)
+	character = char
+	humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+	humanoid = character:WaitForChild("Humanoid")
+	if flying then
+		createBodyVelocity()
+	else
+		removeBodyVelocity()
+		humanoid.WalkSpeed = speedEnabled and fastWalkSpeed or normalWalkSpeed
+	end
+end)
+
+local function setFly(on)
+	flying = on
+	if flying then
+		createBodyVelocity()
+	else
+		removeBodyVelocity()
+		humanoid.WalkSpeed = speedEnabled and fastWalkSpeed or normalWalkSpeed
+	end
+end
+
+local function setSpeed(on)
+	speedEnabled = on
+	if speedEnabled then
+		humanoid.WalkSpeed = fastWalkSpeed
+	else
+		humanoid.WalkSpeed = normalWalkSpeed
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+
+	if input.UserInputType == Enum.UserInputType.MouseButton1 and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+		local mouse = player:GetMouse()
+		local pos = mouse.Hit.Position
+		humanoidRootPart.CFrame = CFrame.new(pos + Vector3.new(0, 5, 0))
+	end
+end)
+
+RunService.RenderStepped:Connect(function()
+	if flying and bodyVelocity then
+		local cam = workspace.CurrentCamera
+		local direction = Vector3.new(0, 0, 0)
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			direction = direction + Vector3.new(0, 1, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+			direction = direction + Vector3.new(0, -1, 0)
+		end
+		local lookVector = cam.CFrame.LookVector
+		local horizontal = Vector3.new(lookVector.X, 0, lookVector.Z) * speed
+		bodyVelocity.Velocity = horizontal + direction * speed
+	end
+end)
+
+if game.CoreGui:FindFirstChild("CustomHubGUI") then
+	game.CoreGui.CustomHubGUI:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "CustomHubGUI"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = game:GetService("CoreGui")
+
+local frame = Instance.new("Frame")
+frame.Parent = screenGui
+frame.Size = UDim2.new(0, 200, 0, 120)
+frame.Position = UDim2.new(0, 10, 0, 50)
+frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+frame.BackgroundTransparency = 0.3
+frame.BorderSizePixel = 0
+
+local function createButton(text, posY, callback)
+	local btn = Instance.new("TextButton")
+	btn.Parent = frame
+	btn.Size = UDim2.new(0, 180, 0, 30)
+	btn.Position = UDim2.new(0, 10, 0, posY)
+	btn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Font = Enum.Font.SourceSansBold
+	btn.TextSize = 18
+	btn.Text = text
+	btn.MouseButton1Click:Connect(callback)
+	return btn
+end
+
+createButton("Toggle Fly (E)", 10, function()
+	setFly(not flying)
+end)
+
+createButton("Toggle Speed (G)", 50, function()
+	setSpeed(not speedEnabled)
+end)
+
+createButton("Hide GUI", 90, function()
+	screenGui.Enabled = false
+end)
+
+local watermark = Instance.new("TextLabel")
+watermark.Parent = screenGui
+watermark.Position = UDim2.new(0, 10, 0, 10)
+watermark.Size = UDim2.new(0, 300, 0, 25)
+watermark.BackgroundTransparency = 1
+watermark.Font = Enum.Font.SourceSansBold
+watermark.TextSize = 18
+watermark.TextColor3 = Color3.fromRGB(255, 255, 255)
+watermark.TextStrokeTransparency = 0.7
+watermark.Text = "🔥 Custom Hub by lamortXDprogamer 🔥"
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then return end
+	if input.KeyCode == Enum.KeyCode.E then
+		setFly(not flying)
+	elseif input.KeyCode == Enum.KeyCode.G then
+		setSpeed(not speedEnabled)
+	end
+end)
+
